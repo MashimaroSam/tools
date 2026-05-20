@@ -1,0 +1,1946 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>域名证书查询工具</title>
+    <style>
+        /* 浅色模式（默认） */
+        :root {
+            --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-secondary: #f8f9fa;
+            --bg-card: #ffffff;
+            --bg-input: #fafafa;
+            --bg-hover: #f5f5f5;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-muted: #999999;
+            --border-color: #e0e0e0;
+            --border-focus: #667eea;
+            --shadow: rgba(0,0,0,0.1);
+            --shadow-hover: rgba(0,0,0,0.15);
+            --table-header: #667eea;
+            --table-header-border: #5a6fd6;
+        }
+        
+        /* 深色模式 */
+        [data-theme="dark"] {
+            --bg-primary: linear-gradient(135deg, #2d3561 0%, #1a1f3a 100%);
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-input: #0f0f1a;
+            --bg-hover: #1f2a48;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --text-muted: #808080;
+            --border-color: #2a3a5a;
+            --border-focus: #667eea;
+            --shadow: rgba(0,0,0,0.3);
+            --shadow-hover: rgba(0,0,0,0.4);
+            --table-header: #2d3561;
+            --table-header-border: #3d4571;
+        }
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+            transition: background 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px var(--shadow);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .header {
+            background: var(--bg-primary);
+            color: white;
+            padding: 35px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.05'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            position: relative;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            opacity: 0.95;
+            font-size: 15px;
+            position: relative;
+        }
+        
+        /* 深色模式下的调整 */
+        [data-theme="dark"] .domain-input {
+            color: #e0e0e0;
+        }
+        
+        [data-theme="dark"] .result-table td {
+            background: var(--bg-card);
+            color: var(--text-primary);
+            border-bottom-color: #3a4a6a !important;
+            border-right-color: #2a3a5a !important;
+        }
+        
+        [data-theme="dark"] .result-table tr:hover td {
+            background: var(--bg-hover);
+        }
+        
+        [data-theme="dark"] .result-table tr:last-child td {
+            border-bottom-color: #4a5a7a !important;
+        }
+        
+        /* 深色模式下的卡片背景 */
+        [data-theme="dark"] .input-section,
+        [data-theme="dark"] .result-section {
+            background: var(--bg-card);
+            color: var(--text-primary);
+        }
+        
+        [data-theme="dark"] .input-section h3,
+        [data-theme="dark"] .result-section h3 {
+            color: var(--text-primary);
+        }
+        
+        /* 深色模式下的列表背景 */
+        [data-theme="dark"] #favoritesList,
+        [data-theme="dark"] #groupsList,
+        [data-theme="dark"] #historyList {
+            background: var(--bg-input) !important;
+            border-color: var(--border-color) !important;
+        }
+        
+        /* 深色模式下的收藏夹/分组/历史卡片 */
+        [data-theme="dark"] [style*="background: white"] {
+            background: var(--bg-card) !important;
+            color: var(--text-primary);
+        }
+        
+        /* 深色模式下的输入框 */
+        [data-theme="dark"] input[type="text"] {
+            background: var(--bg-input) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border-color) !important;
+        }
+        
+        /* 深色模式下的按钮文字 */
+        [data-theme="dark"] button {
+            color: white;
+        }
+        
+        /* 深色模式下的表格标题 */
+        [data-theme="dark"] .result-table th {
+            background: var(--table-header) !important;
+            border-bottom: 2px solid var(--table-header-border) !important;
+            border-right: 1px solid var(--table-header-border) !important;
+        }
+        
+        [data-theme="dark"] .result-table th:last-child {
+            border-right: none !important;
+        }
+        
+        /* 深色模式下的有效期字体 */
+        [data-theme="dark"] .validity-raw {
+            color: var(--text-muted) !important;
+        }
+        
+        [data-theme="dark"] .validity-formatted {
+            color: var(--text-primary) !important;
+        }
+        
+        [data-theme="dark"] .validity-days {
+            color: var(--text-secondary) !important;
+        }
+        
+        /* 深色模式下的搜索文字 */
+        [data-theme="dark"] .search-section span {
+            color: var(--text-secondary);
+        }
+        
+        /* 文件上传相关深色模式 */
+        [data-theme="dark"] label[for="csvFile"] {
+            color: var(--text-secondary);
+        }
+        
+        [data-theme="dark"] #fileName {
+            color: var(--text-muted);
+        }
+        
+        /* 环境筛选按钮深色模式 */
+        [data-theme="dark"] .sort-btn {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 2px solid var(--border-color);
+        }
+        
+        [data-theme="dark"] .sort-btn:hover {
+            background: var(--bg-hover);
+            border-color: #667eea;
+        }
+        
+        [data-theme="dark"] .sort-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.5);
+        }
+        
+        /* 深色模式下的导出按钮 */
+        [data-theme="dark"] .export-btn {
+            background: linear-gradient(135deg, #27ae60 0%, #219a52 100%);
+            color: white;
+        }
+        
+        [data-theme="dark"] .export-btn:hover {
+            background: linear-gradient(135deg, #219a52 0%, #1e8a48 100%);
+        }
+        
+        /* 收藏夹、分组、历史记录项样式 */
+        .favorite-item, .group-item, .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 6px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        
+        .favorite-item:hover, .group-item:hover, .history-item:hover {
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+        
+        .favorite-item span, .group-item span, .history-item span {
+            font-size: 12px;
+            cursor: pointer;
+            font-weight: 500;
+            flex: 1;
+        }
+        
+        .favorite-item span {
+            color: #667eea;
+        }
+        
+        .group-item span {
+            color: #2196f3;
+        }
+        
+        .history-item span {
+            color: #666;
+            font-size: 11px;
+        }
+        
+        .favorite-item button, .group-item button, .history-item button {
+            padding: 2px 8px;
+            background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+            line-height: 1.4;
+        }
+        
+        .favorite-item button:hover, .group-item button:hover, .history-item button:hover {
+            transform: scale(1.1);
+        }
+        
+        .history-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin-bottom: 6px;
+            background: white;
+            border-radius: 6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            transition: all 0.2s;
+        }
+        
+        .history-item .delete-btn {
+            padding: 2px 8px;
+            font-size: 16px;
+            background: #ff4444;
+            opacity: 0.6;
+        }
+        
+        .history-item .delete-btn:hover {
+            opacity: 1;
+        }
+        
+        /* 深色模式下的列表项 */
+        [data-theme="dark"] .favorite-item,
+        [data-theme="dark"] .group-item,
+        [data-theme="dark"] .history-item {
+            background: var(--bg-card);
+        }
+        
+        [data-theme="dark"] .favorite-item span {
+            color: #8899ff;
+        }
+        
+        [data-theme="dark"] .group-item span {
+            color: #4dabf7;
+        }
+        
+        [data-theme="dark"] .history-item span {
+            color: var(--text-secondary);
+        }
+        
+        [data-theme="dark"] .result-table tr:hover td {
+            background: var(--bg-hover);
+        }
+        
+        .content {
+            padding: 35px 40px;
+        }
+        
+        .input-section {
+            margin-bottom: 30px;
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px var(--shadow);
+            transition: all 0.3s ease;
+        }
+        
+        .input-section h3 {
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .input-section h3::before {
+            content: '📝';
+        }
+        
+        .domain-input {
+            width: 100%;
+            height: 120px;
+            padding: 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 14px;
+            font-family: 'Courier New', monospace;
+            resize: vertical;
+            transition: all 0.3s ease;
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+        
+        .domain-input:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .domain-input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .btn-section {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .query-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 45px;
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .query-btn::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .query-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 25px rgba(102, 126, 234, 0.4);
+        }
+        
+        .query-btn:hover::before {
+            left: 100%;
+        }
+        
+        .query-btn:active {
+            transform: translateY(0);
+        }
+        
+        .query-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        
+        .result-section {
+            margin-top: 30px;
+            background: var(--bg-card);
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 12px var(--shadow);
+            transition: all 0.3s ease;
+        }
+        
+        .result-section h3 {
+            margin-bottom: 15px;
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        
+        .result-section h3::before {
+            content: '📊';
+        }
+        
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #f8f9fa;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .result-table th {
+            background: #667eea;
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 500;
+        }
+        
+        .result-table td {
+            padding: 12px 15px;
+            border-bottom: 2px solid #e0e0e0;
+            border-right: 1px solid #e8e8e8;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        
+        .result-table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .result-table tr:last-child td {
+            border-bottom: 2px solid #d0d0d0;
+        }
+        
+        .result-table td:last-child {
+            border-right: none;
+        }
+        
+        .result-table tr:hover {
+            background: #f0f0f0;
+        }
+        
+        .result-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .status-loading {
+            color: #667eea;
+            font-style: italic;
+        }
+        
+        .status-error {
+            color: #e74c3c;
+        }
+        
+        .status-success {
+            color: #27ae60;
+        }
+        
+        /* 证书状态颜色 - 浅色模式 */
+        .result-table tr.cert-expired {
+            background-color: #ffcccc !important;
+            color: #cc0000 !important;
+        }
+        
+        .result-table tr.cert-expired td {
+            background-color: #ffcccc !important;
+            color: #cc0000 !important;
+            border-left: 4px solid #ff0000 !important;
+        }
+        
+        .result-table tr.cert-expiring {
+            background-color: #ffe0b3 !important;
+            color: #cc6600 !important;
+        }
+        
+        .result-table tr.cert-expiring td {
+            background-color: #ffe0b3 !important;
+            color: #cc6600 !important;
+            border-left: 4px solid #ff6600 !important;
+        }
+        
+        .result-table tr.cert-valid {
+            background-color: #ccffcc !important;
+            color: #006600 !important;
+        }
+        
+        .result-table tr.cert-valid td {
+            background-color: #ccffcc !important;
+            color: #006600 !important;
+            border-left: 4px solid #00cc00 !important;
+        }
+        
+        /* 证书状态颜色 - 深色模式 */
+        [data-theme="dark"] .result-table tr.cert-expired {
+            background-color: #8b0000 !important;
+            color: #ff4444 !important;
+        }
+        
+        [data-theme="dark"] .result-table tr.cert-expired td {
+            background-color: #8b0000 !important;
+            color: #ff4444 !important;
+            border-left: 4px solid #ff0000 !important;
+            border-bottom-color: #6b0000 !important;
+            border-right-color: #6b0000 !important;
+        }
+        
+        [data-theme="dark"] .result-table tr.cert-expiring {
+            background-color: #8b4500 !important;
+            color: #ffaa00 !important;
+        }
+        
+        [data-theme="dark"] .result-table tr.cert-expiring td {
+            background-color: #8b4500 !important;
+            color: #ffaa00 !important;
+            border-left: 4px solid #ff8800 !important;
+            border-bottom-color: #6b3500 !important;
+            border-right-color: #6b3500 !important;
+        }
+        
+        [data-theme="dark"] .result-table tr.cert-valid {
+            background-color: #006400 !important;
+            color: #44ff44 !important;
+        }
+        
+        [data-theme="dark"] .result-table tr.cert-valid td {
+            background-color: #006400 !important;
+            color: #44ff44 !important;
+            border-left: 4px solid #00ff00 !important;
+            border-bottom-color: #004400 !important;
+            border-right-color: #004400 !important;
+        }
+        
+        /* 表格滚动容器 */
+        .table-container {
+            max-height: 400px;
+            overflow-x: auto;
+            overflow-y: auto;
+            border: 2px solid #d0d0d0;
+            border-radius: 8px;
+            background: white;
+            position: relative;
+        }
+        
+        /* 确保滚动条空间 */
+        .table-container::-webkit-scrollbar {
+            height: 12px;
+            width: 12px;
+        }
+        
+        .table-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 6px;
+        }
+        
+        .table-container::-webkit-scrollbar-thumb {
+            background: #888;
+            border-radius: 6px;
+        }
+        
+        .table-container::-webkit-scrollbar-thumb:hover {
+            background: #555;
+        }
+        
+        /* 表格样式优化 */
+        .result-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0;
+            table-layout: fixed;
+        }
+        
+        .result-table th {
+            position: sticky;
+            top: 0;
+            background: #667eea !important;
+            color: white;
+            padding: 12px 15px;
+            text-align: left;
+            font-weight: 500;
+            z-index: 10;
+            white-space: normal;
+            word-wrap: break-word;
+            border-bottom: 2px solid #5a6fd6;
+            border-right: 1px solid #5a6fd6;
+        }
+        
+        .result-table th:last-child {
+            border-right: none;
+        }
+        
+        .result-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #c0c0c0;
+            border-right: 1px solid #e0e0e0;
+            font-size: 14px;
+            background: white;
+        }
+        
+        /* 域名列和有效期列允许换行 */
+        .result-table td:nth-child(2),
+        .result-table td:nth-child(5) {
+            white-space: normal;
+        }
+        
+        .result-table tr:hover td {
+            background: #f5f5f5;
+        }
+        
+        .result-table tr:last-child td {
+            border-bottom: 1px solid #a0a0a0;
+        }
+        
+        .result-table td:last-child {
+            border-right: none;
+        }
+        
+        /* 列宽设置 */
+        .result-table th:nth-child(1),
+        .result-table td:nth-child(1) {
+            width: 100px;
+            min-width: 100px;
+        }
+        
+        .result-table th:nth-child(2),
+        .result-table td:nth-child(2) {
+            width: auto;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(3),
+        .result-table td:nth-child(3) {
+            width: 150px;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(4),
+        .result-table td:nth-child(4) {
+            width: 200px;
+            min-width: 200px;
+            max-width: 200px;
+        }
+        
+        .result-table td:nth-child(4) {
+            white-space: normal;
+            word-wrap: break-word;
+        }
+        
+        .result-table th:nth-child(5),
+        .result-table td:nth-child(5) {
+            width: auto;
+            min-width: 350px;
+        }
+        
+        .result-table td:nth-child(5) .validity-raw {
+            white-space: nowrap;
+        }
+        
+        .result-table th:nth-child(2),
+        .result-table td:nth-child(2) {
+            width: auto;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(3),
+        .result-table td:nth-child(3) {
+            width: 150px;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(4),
+        .result-table td:nth-child(4) {
+            width: 200px;
+            min-width: 200px;
+        }
+        
+        .result-table th:nth-child(5),
+        .result-table td:nth-child(5) {
+            width: auto;
+            min-width: 350px;
+        }
+        
+        .result-table th:nth-child(6),
+        .result-table td:nth-child(6) {
+            width: 150px;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(7),
+        .result-table td:nth-child(7) {
+            width: 150px;
+            min-width: 150px;
+        }
+        
+        .result-table th:nth-child(8),
+        .result-table td:nth-child(8) {
+            width: 120px;
+            min-width: 120px;
+        }
+        
+        .result-table th:nth-child(9),
+        .result-table td:nth-child(9) {
+            width: 120px;
+            min-width: 120px;
+        }
+        
+        .result-table th:nth-child(10),
+        .result-table td:nth-child(10) {
+            width: 100px;
+            min-width: 100px;
+        }
+        
+        /* 有效期列内部分行样式 */
+        .validity-item {
+            display: block;
+            margin-bottom: 4px;
+        }
+        
+        .validity-raw {
+            font-size: 11px;
+            color: #999;
+            font-family: 'Courier New', monospace;
+            white-space: nowrap;
+        }
+        
+        .validity-formatted {
+            font-size: 13px;
+            color: #333;
+            font-weight: 500;
+        }
+        
+        .validity-days {
+            font-size: 12px;
+            color: #666;
+            margin-top: 2px;
+        }
+        
+        .days-expired {
+            color: #cc0000 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        .days-soon {
+            color: #cc6600 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        .days-safe {
+            color: #006600 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        /* 深色模式下的过期天数颜色 */
+        [data-theme="dark"] .days-expired {
+            color: #ff0000 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        [data-theme="dark"] .days-soon {
+            color: #ff8800 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        [data-theme="dark"] .days-safe {
+            color: #00ff00 !important;
+            font-weight: bold;
+            font-size: 13px;
+        }
+        
+        .result-table tr:hover {
+            background: #f5f5f5;
+        }
+        
+        .result-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* 环境标签样式 */
+        .env-tag {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        
+        .env-production {
+            background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);
+            color: white;
+        }
+        
+        .env-pre-production {
+            background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%);
+            color: white;
+        }
+        
+        .env-pre-release {
+            background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%);
+            color: white;
+        }
+        
+        .env-testing {
+            background: linear-gradient(135deg, #9c27b0 0%, #7b1fa2 100%);
+            color: white;
+        }
+        
+        .env-unknown {
+            background: linear-gradient(135deg, #757575 0%, #616161 100%);
+            color: white;
+        }
+        
+        .env-testing {
+            background: #9c27b0;
+            color: white;
+        }
+        
+        .env-unknown {
+            background: #757575;
+            color: white;
+        }
+        
+        /* 搜索框样式 */
+        .search-section {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .search-input {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 15px;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            background: var(--bg-input);
+            color: var(--text-primary);
+        }
+        
+        .search-input:focus {
+            outline: none;
+            border-color: var(--border-focus);
+            background: var(--bg-card);
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        
+        .sort-btn {
+            padding: 10px 20px;
+            background: #f0f0f0;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            color: #333;
+        }
+        
+        .sort-btn:hover {
+            background: #e0e0e0;
+            border-color: #667eea;
+            transform: translateY(-1px);
+        }
+        
+        .sort-btn.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: transparent;
+            box-shadow: 0 2px 8px rgba(102, 126, 234, 0.3);
+        }
+        
+        .export-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #27ae60 0%, #219a52 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            font-weight: 500;
+            box-shadow: 0 2px 8px rgba(39, 174, 96, 0.3);
+        }
+        
+        .export-btn:hover {
+            background: linear-gradient(135deg, #219a52 0%, #1e8a48 100%);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(39, 174, 96, 0.4);
+        }
+        
+        .loading {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-right: 8px;
+            vertical-align: middle;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+        
+        /* 主题切换按钮 */
+        .theme-toggle {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 25px;
+            padding: 10px 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 130px;
+            height: 44px;
+            box-sizing: border-box;
+            z-index: 9999;
+            user-select: none;
+            -webkit-user-select: none;
+            outline: none;
+        }
+        
+        .theme-toggle:focus {
+            outline: 2px solid rgba(255,255,255,0.5);
+            outline-offset: 2px;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+        
+        /* 返回按钮样式 */
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 100;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateX(-3px);
+        }
+        
+        .back-btn:active {
+            transform: translateX(0);
+        }
+        
+        /* 深色模式下的按钮样式 */
+        [data-theme="dark"] .theme-toggle {
+            background: rgba(0,0,0,0.4);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        [data-theme="dark"] .theme-toggle:hover {
+            background: rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle">
+                <span id="themeIcon">🌙</span>
+                <span id="themeText">深色模式</span>
+            </button>
+            <button class="back-btn" onclick="window.location.href='/'">
+                ← 返回
+            </button>
+            <h1>🔍 域名证书查询工具</h1>
+            <p>输入域名，查询SSL证书信息</p>
+        </div>
+        
+
+        
+        <div class="content">
+            <div class="input-section">
+                <h3>输入域名（每行一个）：</h3>
+                <textarea class="domain-input" id="domainInput" placeholder="例如：
+example.com
+google.com
+github.com"></textarea>
+                <div style="margin-top: 15px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                    <label for="csvFile" style="font-size: 14px; color: #666;">或上传CSV文件：</label>
+                    <input type="file" id="csvFile" accept=".csv,.txt" style="display: none;" onchange="handleFileUpload(event)">
+                    <button type="button" onclick="document.getElementById('csvFile').click()" style="padding: 8px 16px; background: #667eea; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px;">
+                        📁 选择文件
+                    </button>
+                    <span id="fileName" style="font-size: 14px; color: #999;"></span>
+                </div>
+                
+                <!-- 收藏夹和分组管理 -->
+                <div style="margin-top: 20px; display: flex; gap: 15px; align-items: flex-start; flex-wrap: wrap;">
+                    <!-- 收藏夹 -->
+                    <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                        <h4 style="margin-bottom: 12px; color: #666; font-size: 14px; font-weight: 600;">⭐ 收藏夹</h4>
+                        <div id="favoritesList" style="max-height: 120px; overflow-y: auto; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px; background: #fafafa;">
+                            <div style="color: #999; font-size: 12px;">暂无收藏</div>
+                        </div>
+                        <div style="margin-top: 10px; display: flex; gap: 6px;">
+                            <input type="text" id="favoriteName" placeholder="名称" style="flex: 1; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 12px; transition: all 0.3s;" onfocus="this.style.borderColor='#667eea'" onblur="this.style.borderColor='#e0e0e0'">
+                            <button onclick="addToFavorites()" style="padding: 8px 14px; background: linear-gradient(135deg, #ff9800 0%, #f57c00 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.3s; box-shadow: 0 2px 6px rgba(255,152,0,0.3);" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">添加</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 分组管理 -->
+                    <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                        <h4 style="margin-bottom: 12px; color: #666; font-size: 14px; font-weight: 600;">📁 分组管理</h4>
+                        <div id="groupsList" style="max-height: 120px; overflow-y: auto; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px; background: #fafafa;">
+                            <div style="color: #999; font-size: 12px;">暂无分组</div>
+                        </div>
+                        <div style="margin-top: 10px; display: flex; gap: 6px;">
+                            <input type="text" id="groupName" placeholder="分组名称" style="flex: 1; padding: 8px 10px; border: 1px solid #e0e0e0; border-radius: 6px; font-size: 12px; transition: all 0.3s;" onfocus="this.style.borderColor='#667eea'" onblur="this.style.borderColor='#e0e0e0'">
+                            <button onclick="createGroup()" style="padding: 8px 14px; background: linear-gradient(135deg, #2196f3 0%, #1976d2 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.3s; box-shadow: 0 2px 6px rgba(33,150,243,0.3);" onmouseover="this.style.transform='translateY(-1px)'" onmouseout="this.style.transform='translateY(0)'">创建</button>
+                        </div>
+                    </div>
+                    
+                    <!-- 查询历史 -->
+                    <div style="flex: 1; min-width: 200px; background: white; padding: 15px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.05);">
+                        <h4 style="margin-bottom: 12px; color: #666; font-size: 14px; font-weight: 600;">🕐 查询历史</h4>
+                        <div id="historyList" style="max-height: 120px; overflow-y: auto; border: 1px solid #e8e8e8; border-radius: 8px; padding: 10px; background: #fafafa;">
+                            <div style="color: #999; font-size: 12px;">暂无历史</div>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <button onclick="clearHistory()" style="padding: 8px 14px; background: linear-gradient(135deg, #f44336 0%, #d32f2f 100%); color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: 500; transition: all 0.3s; box-shadow: 0 2px 6px rgba(244,67,54,0.3);">清空历史</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="btn-section">
+                <button class="query-btn" id="queryBtn" onclick="queryCertificates()">
+                    🔍 查询证书
+                </button>
+            </div>
+            
+            <div class="search-section" id="searchSection" style="display: none; flex-wrap: wrap;">
+                <input type="text" class="search-input" id="searchInput" placeholder="搜索域名..." style="flex: 1; min-width: 200px;">
+                <button class="sort-btn" onclick="sortResults('domain')">按域名排序</button>
+                <button class="sort-btn" onclick="sortResults('expiry')">按有效期排序</button>
+                <button class="export-btn" onclick="exportToCSV()">导出CSV</button>
+                <div style="display: flex; gap: 5px; align-items: center; margin-left: auto;">
+                    <span style="font-size: 14px; color: #666;">环境筛选：</span>
+                    <button class="sort-btn active" onclick="filterByEnvironment('all')">全部</button>
+                    <button class="sort-btn" onclick="filterByEnvironment('生产环境')">生产</button>
+                    <button class="sort-btn" onclick="filterByEnvironment('预生产环境')">预生产</button>
+                    <button class="sort-btn" onclick="filterByEnvironment('预发环境')">预发</button>
+                    <button class="sort-btn" onclick="filterByEnvironment('测试环境')">测试</button>
+                </div>
+            </div>
+            
+            <div class="result-section">
+                <h3>查询结果：</h3>
+                <div id="resultContainer">
+                    <div class="table-container" id="tableContainer" style="display: none;">
+                        <table class="result-table" id="resultTable">
+                            <thead>
+                                <tr>
+                                    <th>环境</th>
+                                    <th>域名</th>
+                                    <th>证书名称</th>
+                                    <th>证书备用名称</th>
+                                    <th>有效期</th>
+                                    <th>IAM树</th>
+                                    <th>证书负责人</th>
+                                    <th>证书类型</th>
+                                    <th>供应商</th>
+                                    <th>自动续费</th>
+                                </tr>
+                            </thead>
+                            <tbody id="resultBody">
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="emptyState">
+                        输入域名并点击查询按钮开始
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function queryCertificates() {
+            const input = document.getElementById('domainInput');
+            const btn = document.getElementById('queryBtn');
+            const tableContainer = document.getElementById('tableContainer');
+            const resultBody = document.getElementById('resultBody');
+            const emptyState = document.getElementById('emptyState');
+            
+            // 获取域名列表
+            const domains = input.value
+                .split('\n')
+                .map(d => d.trim())
+                .filter(d => d.length > 0);
+            
+            if (domains.length === 0) {
+                alert('请输入至少一个域名');
+                return;
+            }
+            
+            // 禁用按钮，显示加载状态
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span>查询中...';
+            
+            // 清空结果
+            resultBody.innerHTML = '';
+            tableContainer.style.display = 'none';
+            emptyState.style.display = 'none';
+            
+            try {
+                // 发送请求到后端
+                const response = await fetch('/api/certificates', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ domains })
+                });
+                
+                const results = await response.json();
+                
+                // 添加到查询历史
+                if (domains.length > 0) {
+                    addToHistory(domains);
+                }
+                
+                // 显示结果
+                if (results.length > 0) {
+                    tableContainer.style.display = 'block';
+                    document.getElementById('searchSection').style.display = 'flex';
+                    
+                    // 保存结果到全局变量
+                    window.currentResults = results;
+                    
+                    renderResults(results);
+                    
+                    // 固定表格宽度
+                    setTimeout(() => {
+                        const table = document.getElementById('resultTable');
+                        const container = document.getElementById('tableContainer');
+                        // 获取表格实际需要的宽度
+                        const tableScrollWidth = table.scrollWidth;
+                        const containerWidth = container.offsetWidth;
+                        const maxWidth = Math.max(tableScrollWidth, containerWidth);
+                        
+                        table.style.width = maxWidth + 'px';
+                        table.style.tableLayout = 'auto';
+                    }, 100);
+                } else {
+                    emptyState.textContent = '未查询到证书信息';
+                    emptyState.style.display = 'block';
+                }
+            } catch (error) {
+                console.error('查询失败:', error);
+                emptyState.textContent = '查询失败，请检查网络连接或稍后重试';
+                emptyState.style.display = 'block';
+            } finally {
+                // 恢复按钮状态
+                btn.disabled = false;
+                btn.innerHTML = '🔍 查询证书';
+            }
+        }
+        
+        // 渲染结果表格
+        function renderResults(results) {
+            const resultBody = document.getElementById('resultBody');
+            resultBody.innerHTML = '';
+            
+            results.forEach(result => {
+                const row = document.createElement('tr');
+                
+                // 根据证书状态添加颜色标记
+                const status = getCertStatus(result.validity);
+                if (status === 'expired') {
+                    row.classList.add('cert-expired');
+                } else if (status === 'expiring') {
+                    row.classList.add('cert-expiring');
+                } else if (status === 'valid') {
+                    row.classList.add('cert-valid');
+                }
+                
+                // 环境单元格
+                const envCell = document.createElement('td');
+                const envSpan = document.createElement('span');
+                envSpan.textContent = result.environment || '-';
+                envSpan.className = 'env-tag ' + getEnvironmentClass(result.environment);
+                envCell.appendChild(envSpan);
+                
+                const domainCell = document.createElement('td');
+                domainCell.textContent = result.domain;
+                
+                const certNameCell = document.createElement('td');
+                certNameCell.textContent = result.certificateName || '-';
+                
+                const sanCell = document.createElement('td');
+                sanCell.textContent = result.subjectAltName || '-';
+                
+                const validityCell = document.createElement('td');
+                if (result.validity && result.validity.start && result.validity.end) {
+                    // 格式化时间
+                    const formattedStart = formatTime(result.validity.start);
+                    const formattedEnd = formatTime(result.validity.end);
+                    const formattedDiv = document.createElement('div');
+                    formattedDiv.className = 'validity-item validity-formatted';
+                    formattedDiv.textContent = `${formattedStart} - ${formattedEnd}`;
+                    
+                    // 过期天数
+                    const daysInfo = getExpiryDays(result.validity.end);
+                    const daysDiv = document.createElement('div');
+                    daysDiv.className = `validity-days ${daysInfo.className}`;
+                    daysDiv.textContent = daysInfo.text;
+                    
+                    validityCell.appendChild(formattedDiv);
+                    validityCell.appendChild(daysDiv);
+                } else {
+                    validityCell.textContent = '-';
+                }
+                
+                // IAM树单元格
+                const iamTreeCell = document.createElement('td');
+                iamTreeCell.textContent = result.iamTree || '-';
+                
+                // 证书负责人单元格
+                const certOwnerCell = document.createElement('td');
+                certOwnerCell.textContent = result.certOwner || '-';
+                
+                // 证书类型单元格
+                const certTypeCell = document.createElement('td');
+                certTypeCell.textContent = result.certType || '-';
+                
+                // 供应商单元格
+                const providerCell = document.createElement('td');
+                providerCell.textContent = result.provider || '-';
+                
+                // 自动续费单元格
+                const autoRenewalCell = document.createElement('td');
+                autoRenewalCell.textContent = result.autoRenewal ? '是' : '否';
+                
+                row.appendChild(envCell);
+                row.appendChild(domainCell);
+                row.appendChild(certNameCell);
+                row.appendChild(sanCell);
+                row.appendChild(validityCell);
+                row.appendChild(iamTreeCell);
+                row.appendChild(certOwnerCell);
+                row.appendChild(certTypeCell);
+                row.appendChild(providerCell);
+                row.appendChild(autoRenewalCell);
+                
+                resultBody.appendChild(row);
+            });
+        }
+        
+        // 获取环境CSS类名
+        function getEnvironmentClass(environment) {
+            const classes = {
+                '生产环境': 'env-production',
+                '预生产环境': 'env-pre-production',
+                '预发环境': 'env-pre-release',
+                '测试环境': 'env-testing'
+            };
+            return classes[environment] || 'env-unknown';
+        }
+        
+        // 格式化时间
+        function formatTime(timeStr) {
+            if (!timeStr) return '-';
+            
+            try {
+                // 解析时间字符串（支持多种格式）
+                const date = new Date(timeStr);
+                if (isNaN(date.getTime())) {
+                    return timeStr; // 如果解析失败，返回原始字符串
+                }
+                
+                // 格式化为 YYYY/MM/DD HH:MM:SS
+                const year = date.getFullYear();
+                const month = String(date.getMonth() + 1).padStart(2, '0');
+                const day = String(date.getDate()).padStart(2, '0');
+                const hours = String(date.getHours()).padStart(2, '0');
+                const minutes = String(date.getMinutes()).padStart(2, '0');
+                const seconds = String(date.getSeconds()).padStart(2, '0');
+                
+                return `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+            } catch (e) {
+                return timeStr;
+            }
+        }
+        
+        // 计算过期天数
+        function getExpiryDays(endDateStr) {
+            if (!endDateStr) {
+                return { text: '过期天数: -', className: '' };
+            }
+            
+            const endDate = new Date(endDateStr);
+            if (isNaN(endDate.getTime())) {
+                return { text: '过期天数: 无法解析', className: '' };
+            }
+            
+            const now = new Date();
+            const daysUntilExpiry = Math.ceil((endDate - now) / (1000 * 60 * 60 * 24));
+            
+            let text = '';
+            let className = '';
+            
+            if (daysUntilExpiry < 0) {
+                text = `已过期 ${Math.abs(daysUntilExpiry)} 天`;
+                className = 'days-expired';
+            } else if (daysUntilExpiry === 0) {
+                text = '今天过期';
+                className = 'days-expired';
+            } else if (daysUntilExpiry <= 30) {
+                text = `还有 ${daysUntilExpiry} 天过期`;
+                className = 'days-soon';
+            } else {
+                text = `还有 ${daysUntilExpiry} 天过期`;
+                className = 'days-safe';
+            }
+            
+            return { text, className };
+        }
+        
+        // 判断证书状态
+        function getCertStatus(validity) {
+            if (!validity || !validity.end) return 'unknown';
+            
+            const endDate = new Date(validity.end);
+            const now = new Date();
+            const daysUntilExpiry = (endDate - now) / (1000 * 60 * 60 * 24);
+            
+            if (daysUntilExpiry < 0) {
+                return 'expired'; // 已过期
+            } else if (daysUntilExpiry <= 30) {
+                return 'expiring'; // 30天内过期
+            } else {
+                return 'valid'; // 有效
+            }
+        }
+        
+        // 排序功能
+        function sortResults(type) {
+            if (!window.currentResults) return;
+            
+            const results = [...window.currentResults];
+            
+            if (type === 'domain') {
+                results.sort((a, b) => a.domain.localeCompare(b.domain));
+            } else if (type === 'expiry') {
+                results.sort((a, b) => {
+                    const dateA = a.validity?.end ? new Date(a.validity.end) : new Date(0);
+                    const dateB = b.validity?.end ? new Date(b.validity.end) : new Date(0);
+                    return dateA - dateB;
+                });
+            }
+            
+            renderResults(results);
+            
+            // 更新按钮状态
+            document.querySelectorAll('.sort-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+        }
+        
+        // 搜索功能
+        document.getElementById('searchInput').addEventListener('input', function(e) {
+            if (!window.currentResults) return;
+            
+            const searchTerm = e.target.value.toLowerCase();
+            const filtered = window.currentResults.filter(result => 
+                result.domain.toLowerCase().includes(searchTerm) ||
+                (result.certificateName && result.certificateName.toLowerCase().includes(searchTerm))
+            );
+            
+            renderResults(filtered);
+        });
+        
+        // 环境筛选功能
+        function filterByEnvironment(environment) {
+            if (!window.currentResults) return;
+            
+            // 更新按钮状态
+            document.querySelectorAll('.search-section .sort-btn').forEach(btn => {
+                if (btn.textContent.includes('生产') || btn.textContent.includes('预发') || 
+                    btn.textContent.includes('测试') || btn.textContent.includes('全部')) {
+                    btn.classList.remove('active');
+                }
+            });
+            event.target.classList.add('active');
+            
+            // 保存当前表格宽度
+            const table = document.getElementById('resultTable');
+            const currentWidth = table.offsetWidth;
+            
+            if (environment === 'all') {
+                renderResults(window.currentResults);
+            } else {
+                const filtered = window.currentResults.filter(result => 
+                    result.environment === environment
+                );
+                renderResults(filtered);
+            }
+            
+            // 保持表格宽度不变
+            setTimeout(() => {
+                table.style.width = currentWidth + 'px';
+                table.style.tableLayout = 'auto';
+            }, 50);
+        }
+        
+        // 导出CSV功能
+        function exportToCSV() {
+            if (!window.currentResults || window.currentResults.length === 0) {
+                alert('没有可导出的数据');
+                return;
+            }
+            
+            // 构建CSV内容，与查询结果表格格式一致
+            let csv = '环境,域名,证书名称,证书备用名称,有效期开始,有效期结束,状态,IAM树,证书负责人,证书类型,供应商,自动续费\n';
+            
+            window.currentResults.forEach(result => {
+                const environment = result.environment || '-';
+                const domain = result.domain || '';
+                const certName = result.certificateName || '-';
+                const san = result.subjectAltName || '-';
+                const startDate = result.validity?.start || '-';
+                const endDate = result.validity?.end || '-';
+                const status = getCertStatus(result.validity);
+                const statusText = status === 'expired' ? '已过期' : 
+                                  status === 'expiring' ? '即将过期' : '有效';
+                
+                const iamTree = result.iamTree || '-';
+                const certOwner = result.certOwner || '-';
+                const certType = result.certType || '-';
+                const provider = result.provider || '-';
+                const autoRenewal = result.autoRenewal ? '是' : '否';
+                
+                // 转义字段中的逗号和引号
+                const escapeField = (field) => {
+                    if (field.includes(',') || field.includes('"') || field.includes('\n')) {
+                        return `"${field.replace(/"/g, '""')}"`;
+                    }
+                    return field;
+                };
+                
+                csv += `${escapeField(environment)},${escapeField(domain)},${escapeField(certName)},${escapeField(san)},${escapeField(startDate)},${escapeField(endDate)},${escapeField(statusText)},${escapeField(iamTree)},${escapeField(certOwner)},${escapeField(certType)},${escapeField(provider)},${escapeField(autoRenewal)}\n`;
+            });
+            
+            // 下载CSV文件
+            const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', `证书查询结果_${new Date().toISOString().slice(0,10)}.csv`);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+        
+        // 处理文件上传
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            
+            // 显示文件名
+            document.getElementById('fileName').textContent = file.name;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const content = e.target.result;
+                const domains = parseCSV(content);
+                
+                // 将解析的域名填入输入框
+                const domainInput = document.getElementById('domainInput');
+                domainInput.value = domains.join('\n');
+                
+                // 显示提示信息
+                alert(`成功解析 ${domains.length} 个域名`);
+            };
+            
+            reader.onerror = function() {
+                alert('读取文件失败，请检查文件格式');
+            };
+            
+            reader.readAsText(file);
+        }
+        
+        // 解析CSV文件提取域名
+        function parseCSV(content) {
+            const domains = [];
+            const lines = content.split(/\r?\n/);
+            
+            lines.forEach(line => {
+                // 去除前后空格
+                line = line.trim();
+                
+                if (!line) return; // 跳过空行
+                
+                // 处理CSV格式（逗号分隔）
+                const parts = line.split(',');
+                
+                // 遍历每个部分，提取可能的域名
+                parts.forEach(part => {
+                    part = part.trim().replace(/['"]/g, ''); // 去除引号
+                    
+                    // 简单的域名验证
+                    if (isValidDomain(part)) {
+                        domains.push(part);
+                    }
+                });
+            });
+            
+            // 去重
+            return [...new Set(domains)];
+        }
+        
+        // 验证是否为有效域名
+        function isValidDomain(domain) {
+            // 简单的域名验证正则
+            const domainRegex = /^[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?(\.[a-zA-Z0-9]([a-zA-Z0-9\-]{0,61}[a-zA-Z0-9])?)*\.[a-zA-Z]{2,}$/;
+            return domainRegex.test(domain);
+        }
+        
+        // 数据管理功能
+        let favorites = JSON.parse(localStorage.getItem('certFavorites') || '[]');
+        let groups = JSON.parse(localStorage.getItem('certGroups') || '[]');
+        let history = JSON.parse(localStorage.getItem('certHistory') || '[]');
+        
+        // 初始化数据管理
+        function initDataManagement() {
+            renderFavorites();
+            renderGroups();
+            renderHistory();
+        }
+        
+        // ===== 收藏夹功能 =====
+        function addToFavorites() {
+            const nameInput = document.getElementById('favoriteName');
+            const domainsInput = document.getElementById('domainInput');
+            const name = nameInput.value.trim();
+            const domains = domainsInput.value.split('\n').map(d => d.trim()).filter(d => d.length > 0);
+            
+            if (!name) {
+                alert('请输入收藏名称');
+                return;
+            }
+            
+            if (domains.length === 0) {
+                alert('请输入要收藏的域名');
+                return;
+            }
+            
+            // 检查是否已存在
+            const exists = favorites.find(f => f.name === name);
+            if (exists) {
+                alert('收藏名称已存在');
+                return;
+            }
+            
+            favorites.push({
+                name: name,
+                domains: domains,
+                createdAt: new Date().toISOString()
+            });
+            
+            saveFavorites();
+            renderFavorites();
+            nameInput.value = '';
+            alert('添加收藏成功！');
+        }
+        
+        function loadFavorites(index) {
+            if (favorites[index]) {
+                document.getElementById('domainInput').value = favorites[index].domains.join('\n');
+            }
+        }
+        
+        function addToFavorites() {
+            const nameInput = document.getElementById('favoriteName');
+            const domainsInput = document.getElementById('domainInput');
+            const name = nameInput.value.trim();
+            const domains = domainsInput.value.split('\n').map(d => d.trim()).filter(d => d.length > 0);
+            
+            if (!name) {
+                alert('请输入收藏名称');
+                return;
+            }
+            
+            if (domains.length === 0) {
+                alert('请输入要收藏的域名');
+                return;
+            }
+            
+            // 检查是否已存在
+            const exists = favorites.find(f => f.name === name);
+            if (exists) {
+                // 如果已存在，询问是否更新
+                if (confirm('收藏名称已存在，是否更新域名列表？')) {
+                    exists.domains = domains;
+                    saveFavorites();
+                    renderFavorites();
+                    nameInput.value = '';
+                    alert('收藏已更新！');
+                }
+                return;
+            }
+            
+            favorites.push({
+                name: name,
+                domains: domains,
+                createdAt: new Date().toISOString()
+            });
+            
+            saveFavorites();
+            renderFavorites();
+            nameInput.value = '';
+            alert('添加收藏成功！');
+        }
+        
+        function removeFavorites(index) {
+            if (confirm('确定要删除这个收藏吗？')) {
+                favorites.splice(index, 1);
+                saveFavorites();
+                renderFavorites();
+            }
+        }
+        
+        function saveFavorites() {
+            localStorage.setItem('certFavorites', JSON.stringify(favorites));
+        }
+        
+        function renderFavorites() {
+            const container = document.getElementById('favoritesList');
+            
+            if (favorites.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-muted, #999); font-size: 12px;">暂无收藏</div>';
+                return;
+            }
+            
+            container.innerHTML = favorites.map((fav, index) => `
+                <div class="favorite-item" data-index="${index}">
+                    <span onclick="loadFavorites(${index})" title="点击加载">⭐ ${fav.name} (${fav.domains.length})</span>
+                    <button onclick="removeFavorites(${index})">删除</button>
+                </div>
+            `).join('');
+        }
+        
+        // ===== 分组管理功能 =====
+        function createGroup() {
+            const nameInput = document.getElementById('groupName');
+            const domainsInput = document.getElementById('domainInput');
+            const name = nameInput.value.trim();
+            const domains = domainsInput.value.split('\n').map(d => d.trim()).filter(d => d.length > 0);
+            
+            if (!name) {
+                alert('请输入分组名称');
+                return;
+            }
+            
+            // 检查是否已存在
+            const exists = groups.find(g => g.name === name);
+            if (exists) {
+                alert('分组名称已存在');
+                return;
+            }
+            
+            groups.push({
+                name: name,
+                domains: domains,
+                createdAt: new Date().toISOString()
+            });
+            
+            saveGroups();
+            renderGroups();
+            nameInput.value = '';
+            alert('创建分组成功！');
+        }
+        
+        function loadGroup(index) {
+            if (groups[index]) {
+                document.getElementById('domainInput').value = groups[index].domains.join('\n');
+            }
+        }
+        
+        function addToGroup(index) {
+            const domainsInput = document.getElementById('domainInput');
+            const domains = domainsInput.value.split('\n').map(d => d.trim()).filter(d => d.length > 0);
+            
+            if (domains.length === 0) {
+                alert('请输入要添加的域名');
+                return;
+            }
+            
+            // 合并域名（去重）
+            const existingDomains = groups[index].domains;
+            domains.forEach(domain => {
+                if (!existingDomains.includes(domain)) {
+                    existingDomains.push(domain);
+                }
+            });
+            
+            groups[index].domains = existingDomains;
+            saveGroups();
+            renderGroups();
+            alert('域名已添加到分组！');
+        }
+        
+        function removeGroup(index) {
+            if (confirm('确定要删除这个分组吗？')) {
+                groups.splice(index, 1);
+                saveGroups();
+                renderGroups();
+            }
+        }
+        
+        function saveGroups() {
+            localStorage.setItem('certGroups', JSON.stringify(groups));
+        }
+        
+        function renderGroups() {
+            const container = document.getElementById('groupsList');
+            
+            if (groups.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-muted, #999); font-size: 12px;">暂无分组</div>';
+                return;
+            }
+            
+            container.innerHTML = groups.map((group, index) => `
+                <div class="group-item" data-index="${index}">
+                    <span onclick="loadGroup(${index})" title="点击加载">📁 ${group.name} (${group.domains.length})</span>
+                    <div style="display: flex; gap: 4px;">
+                        <button onclick="addToGroup(${index})" title="添加当前域名" style="background: linear-gradient(135deg, #4caf50 0%, #45a049 100%);">+</button>
+                        <button onclick="removeGroup(${index})">×</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // ===== 查询历史功能 =====
+        function addToHistory(domains) {
+            const historyItem = {
+                domains: domains,
+                timestamp: new Date().toISOString()
+            };
+            
+            // 保留最近20条记录
+            history.unshift(historyItem);
+            if (history.length > 20) {
+                history = history.slice(0, 20);
+            }
+            
+            saveHistory();
+            renderHistory();
+        }
+        
+        function loadHistory(index) {
+            if (history[index]) {
+                document.getElementById('domainInput').value = history[index].domains.join('\n');
+            }
+        }
+        
+        function clearHistory() {
+            if (confirm('确定要清空所有历史记录吗？')) {
+                history = [];
+                saveHistory();
+                renderHistory();
+            }
+        }
+        
+        function saveHistory() {
+            localStorage.setItem('certHistory', JSON.stringify(history));
+        }
+        
+        function renderHistory() {
+            const container = document.getElementById('historyList');
+            
+            if (history.length === 0) {
+                container.innerHTML = '<div style="color: var(--text-muted, #999); font-size: 12px;">暂无历史</div>';
+                return;
+            }
+            
+            container.innerHTML = history.map((item, index) => {
+                const date = new Date(item.timestamp);
+                const timeStr = `${date.getMonth()+1}/${date.getDate()} ${date.getHours()}:${date.getMinutes().toString().padStart(2, '0')}`;
+                return `
+                    <div class="history-item" data-index="${index}">
+                        <span onclick="loadHistory(${index})" title="点击加载">
+                            🕐 ${timeStr} (${item.domains.length}个域名)
+                        </span>
+                        <button class="delete-btn" onclick="deleteHistoryItem(${index})" title="删除">×</button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        function deleteHistoryItem(index) {
+            event.stopPropagation();
+            if (confirm('确定要删除这条历史记录吗？')) {
+                history.splice(index, 1);
+                saveHistory();
+                renderHistory();
+            }
+        }
+        
+        // 支持回车键快速查询
+        document.getElementById('domainInput').addEventListener('keydown', function(e) {
+            if (e.ctrlKey && e.key === 'Enter') {
+                queryCertificates();
+            }
+        });
+        
+        // 页面加载时初始化数据管理
+        initDataManagement();
+        
+        // 主题切换功能
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            updateThemeButton(newTheme);
+        }
+        
+        function updateThemeButton(theme) {
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            
+            if (theme === 'dark') {
+                icon.textContent = '☀️';
+                text.textContent = '浅色模式';
+            } else {
+                icon.textContent = '🌙';
+                text.textContent = '深色模式';
+            }
+        }
+        
+        // 页面加载时恢复主题设置
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeButton(savedTheme);
+        }
+        
+        // 初始化主题
+        initTheme();
+    </script>
+</body>
+</html>

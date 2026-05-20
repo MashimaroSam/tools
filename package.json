@@ -1,0 +1,22 @@
+{
+  "name": "domain-cert-query",
+  "version": "1.0.0",
+  "description": "域名证书查询工具",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "express-fileupload": "^1.5.2"
+  },
+  "keywords": [
+    "certificate",
+    "ssl",
+    "domain",
+    "query"
+  ],
+  "author": "",
+  "license": "MIT"
+}

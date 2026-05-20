@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CDN分析测试</title>
+</head>
+<body>
+    <h1>CDN分析功能测试</h1>
+    <input type="file" id="testFile" accept=".gz">
+    <button onclick="testCDNAnalysis()">测试CDN分析</button>
+    <div id="result"></div>
+
+    <script>
+        async function testCDNAnalysis() {
+            const fileInput = document.getElementById('testFile');
+            const resultDiv = document.getElementById('result');
+            
+            if (!fileInput.files.length) {
+                resultDiv.innerHTML = '请先选择文件';
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            resultDiv.innerHTML = '正在测试...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('logFiles', file);
+                
+                const response = await fetch('/api/analyze-cdn-log', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                resultDiv.innerHTML = '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                
+            } catch (error) {
+                resultDiv.innerHTML = '错误: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>

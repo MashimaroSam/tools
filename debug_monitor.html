@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>调试监控告警显示</title>
+</head>
+<body>
+    <h2>调试监控告警显示</h2>
+    <div id="debug"></div>
+    
+    <script>
+        // 模拟server.js返回的数据
+        const result = {
+            success: true,
+            output: `不可用监测点总数: 2
+CDN IP监测点: 0
+非CDN IP监测点: 2
+响应时间>5000ms的监测点: 1
+响应时间≤5000ms的监测点: 1
+
+详细列表:
+
+1. 监测点名称: 北京市教育网
+   结果: 不可用
+   状态: 403 Forbidden
+   错误类型: 服务不可用
+   客户端IP: 59.64.113.2
+   响应服务器IP: 183.61.173.122
+   IP归属: 白山云
+   城市: 广州
+   运营商: 电信
+   IP类型: CDN (白山云CDN)
+   处理建议: 优先找CDN同学解决（白山云CDN）
+
+2. 监测点名称: 上海市教育网
+   结果: 不可用
+   状态: 403 Forbidden
+   错误类型: 服务不可用
+   客户端IP: 58.205.215.2
+   响应服务器IP: 183.61.173.120
+   IP归属: 白山云
+   城市: 广州
+   运营商: 电信
+   IP类型: CDN (白山云CDN)
+   处理建议: 优先找CDN同学解决（白山云CDN）
+
+分析报告已保存到: monitor_points_analysis_20260511_162331.md`,
+            message: '脚本执行完成，但输出不是JSON格式'
+        };
+        
+        // 输出原始数据用于调试
+        let debugHtml = '<h3>原始输出：</h3><pre>' + result.output + '</pre>';
+        
+        // 测试解析逻辑
+        const outputText = result.output;
+        const listStart = outputText.indexOf('详细列表:');
+        
+        debugHtml += '<h3>详细列表位置：' + listStart + '</h3>';
+        
+        if (listStart !== -1) {
+            const listContent = outputText.substring(listStart + '详细列表:'.length).trim();
+            debugHtml += '<h3>提取的内容（处理前）：</h3><pre>' + listContent + '</pre>';
+            
+            const finalContent = listContent.replace(/分析报告已保存到:.*$/s, '');
+            debugHtml += '<h3>提取的内容（处理后）：</h3><pre>' + finalContent + '</pre>';
+            
+            const matches = finalContent.match(/监测点名称:/g);
+            debugHtml += '<h3>监测点数量：' + (matches ? matches.length : 0) + '</h3>';
+        }
+        
+        document.getElementById('debug').innerHTML = debugHtml;
+    </script>
+</body>
+</html>

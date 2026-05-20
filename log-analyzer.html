@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>日志分析工具</title>
+    <style>
+        /* 复用现有样式并添加日志分析专用样式 */
+        :root {
+            --bg-primary: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-secondary: #f8f9fa;
+            --bg-card: #ffffff;
+            --bg-input: #fafafa;
+            --bg-hover: #f5f5f5;
+            --text-primary: #333333;
+            --text-secondary: #666666;
+            --text-muted: #999999;
+            --border-color: #e0e0e0;
+            --border-focus: #667eea;
+            --shadow: rgba(0,0,0,0.1);
+            --shadow-hover: rgba(0,0,0,0.15);
+            --table-header: #667eea;
+            --table-header-border: #5a6fd6;
+        }
+        
+        [data-theme="dark"] {
+            --bg-primary: linear-gradient(135deg, #2d3561 0%, #1a1f3a 100%);
+            --bg-secondary: #1a1a2e;
+            --bg-card: #16213e;
+            --bg-input: #0f0f1a;
+            --bg-hover: #1f2a48;
+            --text-primary: #e0e0e0;
+            --text-secondary: #b0b0b0;
+            --text-muted: #808080;
+            --border-color: #2a3a5a;
+            --border-focus: #667eea;
+            --shadow: rgba(0,0,0,0.3);
+            --shadow-hover: rgba(0,0,0,0.4);
+            --table-header: #2d3561;
+            --table-header-border: #3d4571;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', Tahoma, Geneva, Verdana, sans-serif;
+            background: var(--bg-primary);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+            transition: background 0.3s ease;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: var(--bg-secondary);
+            border-radius: 16px;
+            box-shadow: 0 20px 60px var(--shadow);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .header {
+            background: var(--bg-primary);
+            color: white;
+            padding: 35px 40px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+            font-weight: 600;
+            position: relative;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        .header p {
+            opacity: 0.95;
+            font-size: 15px;
+            position: relative;
+        }
+        
+        /* 按钮样式 */
+        .theme-toggle {
+            position: fixed;
+            top: 15px;
+            right: 15px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 25px;
+            padding: 10px 20px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-width: 130px;
+            height: 44px;
+            box-sizing: border-box;
+            z-index: 9999;
+            user-select: none;
+            -webkit-user-select: none;
+            outline: none;
+        }
+        
+        .theme-toggle:focus {
+            outline: 2px solid rgba(255,255,255,0.5);
+            outline-offset: 2px;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255,255,255,0.3);
+            transform: scale(1.05);
+        }
+        
+        .theme-toggle:active {
+            transform: scale(0.95);
+        }
+        
+        .back-btn {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            background: rgba(255,255,255,0.2);
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            padding: 8px 16px;
+            color: white;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            z-index: 100;
+        }
+        
+        .back-btn:hover {
+            background: rgba(255,255,255,0.3);
+            transform: translateX(-3px);
+        }
+        
+        .back-btn:active {
+            transform: translateX(0);
+        }
+        
+        /* 深色模式下的按钮样式 */
+        [data-theme="dark"] .theme-toggle {
+            background: rgba(0,0,0,0.4);
+            border-color: rgba(255,255,255,0.3);
+        }
+        
+        [data-theme="dark"] .theme-toggle:hover {
+            background: rgba(0,0,0,0.5);
+        }
+        
+        /* 内容区域 */
+        .content {
+            padding: 40px;
+        }
+        
+        .input-section {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+        
+        .input-section h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+        
+        .upload-area {
+            border: 2px dashed var(--border-color);
+            border-radius: 12px;
+            padding: 40px;
+            text-align: center;
+            background: var(--bg-input);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 20px;
+        }
+        
+        .upload-area:hover {
+            border-color: var(--border-focus);
+            background: var(--bg-hover);
+        }
+        
+        .upload-area.dragover {
+            border-color: var(--border-focus);
+            background: var(--bg-hover);
+            transform: scale(1.02);
+        }
+        
+        .upload-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+        }
+        
+        .upload-text {
+            color: var(--text-secondary);
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+        
+        .upload-hint {
+            color: var(--text-muted);
+            font-size: 14px;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .analyze-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            padding: 15px 40px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+        
+        .analyze-btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .analyze-btn:active:not(:disabled) {
+            transform: translateY(0);
+        }
+        
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        
+        /* 结果区域 */
+        .result-section {
+            display: none;
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 4px 12px var(--shadow);
+        }
+        
+        .result-section.show {
+            display: block;
+        }
+        
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid var(--border-color);
+        }
+        
+        .result-title {
+            color: var(--text-primary);
+            font-size: 20px;
+            font-weight: 600;
+        }
+        
+        .result-summary {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 25px;
+        }
+        
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .summary-item {
+            text-align: center;
+            padding: 15px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .summary-item .label {
+            color: var(--text-secondary);
+            font-size: 13px;
+            margin-bottom: 5px;
+        }
+        
+        .summary-item .value {
+            color: var(--text-primary);
+            font-size: 24px;
+            font-weight: 600;
+        }
+        
+        .summary-item .value.error {
+            color: #e74c3c;
+        }
+        
+        .summary-item .value.warning {
+            color: #f39c12;
+        }
+        
+        .summary-item .value.success {
+            color: #27ae60;
+        }
+        
+        /* 分析结果表格 */
+        .analysis-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: var(--bg-card);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px var(--shadow);
+        }
+        
+        .analysis-table th {
+            background: var(--table-header);
+            color: white;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            border-bottom: 2px solid var(--table-header-border);
+        }
+        
+        .analysis-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        
+        .analysis-table tr:hover {
+            background: var(--bg-hover);
+        }
+        
+        .analysis-table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        
+        .status-normal {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        .status-warning {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        .status-error {
+            background: #f8d7da;
+            color: #721c24;
+        }
+        
+        [data-theme="dark"] .status-normal {
+            background: #1e4620;
+            color: #75b798;
+        }
+        
+        [data-theme="dark"] .status-warning {
+            background: #4d3800;
+            color: #ffb74d;
+        }
+        
+        [data-theme="dark"] .status-error {
+            background: #4d1f1f;
+            color: #f88;
+        }
+        
+        /* 详细信息区域 */
+        .details-section {
+            margin-top: 30px;
+        }
+        
+        .details-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .detail-card {
+            background: var(--bg-input);
+            border-radius: 8px;
+            padding: 20px;
+            border: 1px solid var(--border-color);
+        }
+        
+        .detail-card h4 {
+            color: var(--text-primary);
+            margin-bottom: 15px;
+            font-size: 16px;
+            font-weight: 600;
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 14px;
+        }
+        
+        .detail-item:last-child {
+            border-bottom: none;
+        }
+        
+        .detail-label {
+            color: var(--text-secondary);
+        }
+        
+        .detail-value {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+        
+        /* 加载动画 */
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        .loading.show {
+            display: block;
+        }
+        
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid var(--border-color);
+            border-top: 4px solid var(--border-focus);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .content {
+                padding: 20px;
+            }
+            
+            .header {
+                padding: 25px 20px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .summary-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            
+            .analysis-table {
+                font-size: 13px;
+            }
+            
+            .analysis-table th,
+            .analysis-table td {
+                padding: 8px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <button class="theme-toggle" onclick="toggleTheme()" id="themeToggle">
+                <span id="themeIcon">🌙</span>
+                <span id="themeText">深色模式</span>
+            </button>
+            <button class="back-btn" onclick="window.location.href='/'">
+                ← 返回
+            </button>
+            <h1>日志分析工具</h1>
+            <p>上传日志文件（.gz格式）进行自动化分析</p>
+        </div>
+        
+        <div class="content">
+            <div class="input-section">
+                <h3>📁 上传日志文件</h3>
+                <div class="upload-area" id="uploadArea" onclick="document.getElementById('logFile').click()">
+                    <div class="upload-icon">📊</div>
+                    <div class="upload-text">点击或拖拽日志文件到此处</div>
+                    <div class="upload-hint">支持 .gz 格式的压缩日志文件</div>
+                </div>
+                <input type="file" id="logFile" class="file-input" accept=".gz" multiple onchange="handleFileSelect(event)">
+                <div id="selectedFile" style="margin-bottom: 15px; color: var(--text-secondary);"></div>
+                <button class="analyze-btn" id="analyzeBtn" onclick="analyzeLog()" disabled>
+                    <span>🔍</span>
+                    <span>开始分析</span>
+                </button>
+            </div>
+            
+            <div class="loading" id="loadingIndicator">
+                <div class="spinner"></div>
+                <p>正在分析日志文件，请稍候...</p>
+            </div>
+            
+            <div class="result-section" id="resultSection">
+                <div class="result-header">
+                    <h3 class="result-title">📊 分析结果</h3>
+                </div>
+                
+                <div class="result-summary" id="resultSummary">
+                    <div class="summary-grid" id="summaryGrid">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+                
+                <div class="details-section">
+                    <h4 style="margin-bottom: 15px; color: var(--text-primary);">详细分析</h4>
+                    <div class="details-grid" id="detailsGrid">
+                        <!-- 动态生成 -->
+                    </div>
+                </div>
+                
+                <div style="margin-top: 30px;">
+                    <h4 style="margin-bottom: 15px; color: var(--text-primary);">时间段分析详情</h4>
+                    <table class="analysis-table" id="analysisTable">
+                        <thead>
+                            <tr>
+                                <th>时间段</th>
+                                <th>总行数</th>
+                                <th>HTTP 200</th>
+                                <th>HTTP 206</th>
+                                <th>HTTP 304</th>
+                                <th>HTTP 499</th>
+                                <th>异常状态码</th>
+                                <th>状态</th>
+                            </tr>
+                        </thead>
+                        <tbody id="analysisTableBody">
+                            <!-- 动态生成 -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 主题切换功能
+        function toggleTheme() {
+            const html = document.documentElement;
+            const currentTheme = html.getAttribute('data-theme');
+            const newTheme = currentTheme === 'dark' ? 'light' : 'dark';
+            
+            html.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            
+            updateThemeButton(newTheme);
+        }
+        
+        function updateThemeButton(theme) {
+            const icon = document.getElementById('themeIcon');
+            const text = document.getElementById('themeText');
+            
+            if (theme === 'dark') {
+                icon.textContent = '☀️';
+                text.textContent = '浅色模式';
+            } else {
+                icon.textContent = '🌙';
+                text.textContent = '深色模式';
+            }
+        }
+        
+        function initTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'light';
+            document.documentElement.setAttribute('data-theme', savedTheme);
+            updateThemeButton(savedTheme);
+        }
+        
+        // 文件上传处理
+        const uploadArea = document.getElementById('uploadArea');
+        
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+        
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+        
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            
+            const files = e.dataTransfer.files;
+            if (files.length > 0) {
+                handleFile(files[0]);
+            }
+        });
+        
+        function handleFileSelect(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                handleFiles(files);
+            }
+        }
+        
+        function handleFiles(files) {
+            let validFiles = [];
+            let totalSize = 0;
+            
+            for (let file of files) {
+                if (!file.name.endsWith('.gz')) {
+                    alert(`文件 ${file.name} 不是 .gz 格式`);
+                    return;
+                }
+                validFiles.push(file);
+                totalSize += file.size;
+            }
+            
+            const fileListText = validFiles.map(f => `${f.name} (${(f.size / 1024).toFixed(2)} KB)`).join(', ');
+            document.getElementById('selectedFile').textContent = `已选择 ${validFiles.length} 个文件: ${fileListText} (总计: ${(totalSize / 1024 / 1024).toFixed(2)} MB)`;
+            document.getElementById('analyzeBtn').disabled = false;
+            
+            // 存储文件信息
+            window.selectedLogFiles = validFiles;
+        }
+        
+        // 日志分析功能
+        async function analyzeLog() {
+            if (!window.selectedLogFiles || window.selectedLogFiles.length === 0) {
+                alert('请先选择日志文件');
+                return;
+            }
+            
+            const analyzeBtn = document.getElementById('analyzeBtn');
+            const loadingIndicator = document.getElementById('loadingIndicator');
+            const resultSection = document.getElementById('resultSection');
+            
+            // 显示加载状态
+            analyzeBtn.disabled = true;
+            analyzeBtn.innerHTML = '<span>⏳</span><span>分析中...</span>';
+            loadingIndicator.classList.add('show');
+            resultSection.classList.remove('show');
+            
+            try {
+                // 创建FormData对象
+                const formData = new FormData();
+                window.selectedLogFiles.forEach((file, index) => {
+                    formData.append('logFiles', file);
+                });
+                
+                // 发送请求到服务器
+                const response = await fetch('/api/analyze-log', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                // 隐藏加载状态
+                loadingIndicator.classList.remove('show');
+                
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(errorText || '分析失败');
+                }
+                
+                const result = await response.json();
+                
+                // 显示分析结果
+                displayAnalysisResult(result);
+                resultSection.classList.add('show');
+                
+            } catch (error) {
+                alert('分析失败: ' + error.message);
+                loadingIndicator.classList.remove('show');
+            } finally {
+                analyzeBtn.disabled = false;
+                analyzeBtn.innerHTML = '<span>🔍</span><span>开始分析</span>';
+            }
+        }
+        
+        function displayAnalysisResult(result) {
+            // 显示汇总信息
+            const summaryGrid = document.getElementById('summaryGrid');
+            summaryGrid.innerHTML = `
+                <div class="summary-item">
+                    <div class="label">总行数</div>
+                    <div class="value">${result.totalLines.toLocaleString()}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">正常请求</div>
+                    <div class="value success">${result.normalRequests.toLocaleString()}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">异常状态码</div>
+                    <div class="value error">${result.abnormalStatusCodes.toLocaleString()}</div>
+                </div>
+                <div class="summary-item">
+                    <div class="label">错误关键词</div>
+                    <div class="value warning">${result.errorKeywords.toLocaleString()}</div>
+                </div>
+            `;
+            
+            // 显示详细信息
+            const detailsGrid = document.getElementById('detailsGrid');
+            detailsGrid.innerHTML = `
+                <div class="detail-card">
+                    <h4>📈 HTTP状态码分布</h4>
+                    ${Object.entries(result.httpStatusCodes).map(([code, count]) => `
+                        <div class="detail-item">
+                            <span class="detail-label">HTTP ${code}</span>
+                            <span class="detail-value">${count.toLocaleString()}</span>
+                        </div>
+                    `).join('')}
+                </div>
+                <div class="detail-card">
+                    <h4>🌐 访问统计</h4>
+                    <div class="detail-item">
+                        <span class="detail-label">时间范围</span>
+                        <span class="detail-value">${result.timeRange}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">文件数量</span>
+                        <span class="detail-value">${result.fileCount}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">CDN MISS率</span>
+                        <span class="detail-value">${result.missRate}%</span>
+                    </div>
+                </div>
+                <div class="detail-card">
+                    <h4>⚠️ 异常分析</h4>
+                    <div class="detail-item">
+                        <span class="detail-label">主要异常</span>
+                        <span class="detail-value">${result.mainAbnormal}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">严重时段</span>
+                        <span class="detail-value">${result.severePeriod}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">总体评估</span>
+                        <span class="detail-value">${result.overallAssessment}</span>
+                    </div>
+                </div>
+                ${result.analysisSummary ? `
+                <div class="detail-card">
+                    <h4>📊 异常分析总结</h4>
+                    <div class="detail-item">
+                        <span class="detail-label">异常状态码总数</span>
+                        <span class="detail-value">${result.analysisSummary.abnormalCount.toLocaleString()}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">HTTP 403数量</span>
+                        <span class="detail-value">${result.analysisSummary.code403Count.toLocaleString()}</span>
+                    </div>
+                    <div class="detail-item">
+                        <span class="detail-label">说明</span>
+                        <span class="detail-value" style="font-size: 12px;">${result.analysisSummary.explanation}</span>
+                    </div>
+                </div>
+                ` : ''}
+            `;
+            
+            // 显示时间段分析表格
+            const tableBody = document.getElementById('analysisTableBody');
+            tableBody.innerHTML = '';
+            
+            result.timePeriodAnalysis.forEach(period => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${period.timeRange}</td>
+                    <td>${period.totalLines.toLocaleString()}</td>
+                    <td>${period.code200.toLocaleString()}</td>
+                    <td>${period.code206.toLocaleString()}</td>
+                    <td>${period.code304.toLocaleString()}</td>
+                    <td>${period.code499.toLocaleString()}</td>
+                    <td>${period.abnormalCount.toLocaleString()}</td>
+                    <td>
+                        <span class="status-badge ${period.hasAbnormal ? 'status-error' : 'status-normal'}">
+                            ${period.hasAbnormal ? '异常' : '正常'}
+                        </span>
+                    </td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        // 页面加载时初始化主题
+        initTheme();
+    </script>
+</body>
+</html>

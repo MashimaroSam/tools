@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>错误捕获测试</title>
+</head>
+<body>
+    <h1>错误捕获测试</h1>
+    <div id="errorLog"></div>
+    
+    <script>
+        // 捕获所有错误
+        window.onerror = function(message, source, lineno, colno, error) {
+            const errorLog = document.getElementById('errorLog');
+            errorLog.innerHTML += `<div style="color: red;">错误: ${message} (行 ${lineno})</div>`;
+            return true;
+        };
+        
+        // 捕获未处理的Promise错误
+        window.addEventListener('unhandledrejection', function(event) {
+            const errorLog = document.getElementById('errorLog');
+            errorLog.innerHTML += `<div style="color: orange;">Promise错误: ${event.reason}</div>`;
+        });
+        
+        // 测试函数是否存在
+        setTimeout(function() {
+            const errorLog = document.getElementById('errorLog');
+            
+            if (typeof analyzeLog === 'function') {
+                errorLog.innerHTML += '<div style="color: green;">✅ analyzeLog函数存在</div>';
+            } else {
+                errorLog.innerHTML += '<div style="color: red;">❌ analyzeLog函数不存在</div>';
+            }
+            
+            if (typeof analyzeCDNLog === 'function') {
+                errorLog.innerHTML += '<div style="color: green;">✅ analyzeCDNLog函数存在</div>';
+            } else {
+                errorLog.innerHTML += '<div style="color: red;">❌ analyzeCDNLog函数不存在</div>';
+            }
+            
+            if (typeof currentMode !== 'undefined') {
+                errorLog.innerHTML += '<div style="color: green;">✅ currentMode变量存在: ' + currentMode + '</div>';
+            } else {
+                errorLog.innerHTML += '<div style="color: red;">❌ currentMode变量不存在</div>';
+            }
+        }, 1000);
+    </script>
+</body>
+</html>

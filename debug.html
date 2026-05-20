@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>调试页面</title>
+</head>
+<body>
+    <h1>CDN分析功能调试</h1>
+    
+    <h2>测试1: 文件上传</h2>
+    <input type="file" id="testFile" accept=".gz">
+    <button onclick="testFileUpload()">测试文件上传</button>
+    <div id="result1"></div>
+    
+    <h2>测试2: API调用</h2>
+    <button onclick="testAPI()">测试API调用</button>
+    <div id="result2"></div>
+    
+    <h2>测试3: 完整流程</h2>
+    <input type="file" id="testFile2" accept=".gz">
+    <button onclick="testComplete()">测试完整流程</button>
+    <div id="result3"></div>
+
+    <script>
+        function testFileUpload() {
+            const fileInput = document.getElementById('testFile');
+            const resultDiv = document.getElementById('result1');
+            
+            if (!fileInput.files.length) {
+                resultDiv.innerHTML = '请先选择文件';
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            resultDiv.innerHTML = `文件名: ${file.name}, 大小: ${file.size} bytes`;
+        }
+        
+        async function testAPI() {
+            const resultDiv = document.getElementById('result2');
+            resultDiv.innerHTML = '测试API...';
+            
+            try {
+                // 创建测试文件
+                const formData = new FormData();
+                const testContent = "192.168.1.2\t2024-01-01 10:01:00\tGET\t/test/health\t403\t512\t/test/health\tMISS\t-\t403\t-\n";
+                const blob = new Blob([testContent], { type: 'text/plain' });
+                const file = new File([blob], "test.log.gz", { type: "application/gzip" });
+                formData.append('logFiles', file);
+                
+                const response = await fetch('/api/analyze-cdn-log', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                resultDiv.innerHTML = '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                
+            } catch (error) {
+                resultDiv.innerHTML = '错误: ' + error.message;
+            }
+        }
+        
+        async function testComplete() {
+            const fileInput = document.getElementById('testFile2');
+            const resultDiv = document.getElementById('result3');
+            
+            if (!fileInput.files.length) {
+                resultDiv.innerHTML = '请先选择文件';
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            resultDiv.innerHTML = '正在分析...';
+            
+            try {
+                const formData = new FormData();
+                formData.append('logFiles', file);
+                
+                const response = await fetch('/api/analyze-cdn-log', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const result = await response.json();
+                resultDiv.innerHTML = '<pre>' + JSON.stringify(result, null, 2) + '</pre>';
+                
+            } catch (error) {
+                resultDiv.innerHTML = '错误: ' + error.message;
+            }
+        }
+    </script>
+</body>
+</html>
